@@ -1,0 +1,64 @@
+const API_BASE = import.meta.env.VITE_API_BASE_URL;
+
+export async function fetchOverviewData() {
+  try {
+    const response = await fetch(`${API_BASE}/overview`);
+    if (!response.ok) throw new Error('Failed to fetch overview data');
+    return await response.json();
+  } catch (error) {
+    console.error('API Error (Overview):', error);
+    return null;
+  }
+}
+
+export async function fetchRandomQuote() {
+  try {
+    const response = await fetch(`${API_BASE}/random-quote`);
+    if (!response.ok) throw new Error('Failed to fetch random quote data');
+    return await response.json();
+  } catch (error) {
+    console.error('API Error (Random Quote):', error);
+    return null;
+  }
+}
+
+export async function analyzeEpisode(season, episodeNumber, character, mood) {
+  try {
+    const response = await fetch(`${API_BASE}/analyze`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ season, episode_number: episodeNumber, character, mood })
+    });
+    if (!response.ok) throw new Error('Analyze failed');
+    return await response.json();
+  } catch (error) {
+    console.error('API Error (Analyze):', error);
+    return null;
+  }
+}
+
+export async function searchQuotes(query) {
+  try {
+    const response = await fetch(`${API_BASE}/search?q=${encodeURIComponent(query)}`);
+    if (!response.ok) throw new Error('Search failed');
+    return await response.json();
+  } catch (error) {
+    console.error('API Error (Search):', error);
+    return { results: [] };
+  }
+}
+
+export async function sendChatMessage(message, history) {
+  try {
+    const response = await fetch(`${API_BASE}/chat`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ message, history })
+    });
+    if (!response.ok) throw new Error('Chat request failed');
+    return await response.json();
+  } catch (error) {
+    console.error('API Error (Chat):', error);
+    return { response: 'Sorry, I encountered an error connecting to the Dunder Mifflin AI server.', sources: [] };
+  }
+}
