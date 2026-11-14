@@ -21,7 +21,9 @@ export default function TriviaCard({ onSelectEpisode }) {
     setRevealed(false);
     try{
       const data = await fetchRandomQuote();
-      setTrivia(data);
+      if (data) {
+        setTrivia(data);
+      }
     } catch(err) {
       console.error("Failed to fetch random quote:", err);
     }
