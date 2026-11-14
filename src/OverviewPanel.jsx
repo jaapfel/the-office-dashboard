@@ -126,7 +126,7 @@ export default function OverviewPanel({ onSelectEpisode }) {
 
       <div className="grid grid-cols-1 lg:grid-cols-2 gap-8">
         <CharacterLineCountCard />
-        <TriviaCard onSelectEpisode="{onSelectEpisode}" />
+        <TriviaCard onSelectEpisode={onSelectEpisode} />
       </div>
 
       {/* Series Overview Summary Section */}
