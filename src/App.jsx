@@ -8,10 +8,17 @@ import ChatPanel from './ChatPanel';
 export default function App() {
   const [activeTab, setActiveTab] = useState('overview');
   const [selectedEpisode, setSelectedEpisode] = useState({ season: 1, episode: 1 });
+  const [searchCharacter, setSearchCharacter] = useState(null);
 
   const handleSelectEpisode = (season, episode) => {
     setSelectedEpisode({ season: Number(season), episode: Number(episode) });
     setActiveTab('analysis');
+  };
+
+  // Opens Quote Search on one character's quotes, or empty when name is null
+  const handleSelectCharacter = (name) => {
+    setSearchCharacter(name);
+    setActiveTab('search');
   };
 
   return (
@@ -43,7 +50,7 @@ export default function App() {
             <span>Episode Analysis</span>
           </button>
           <button
-            onClick={() => setActiveTab('search')}
+            onClick={() => handleSelectCharacter(null)}
             className={`px-4 py-2 rounded-lg text-sm font-semibold transition flex items-center space-x-2 ${activeTab === 'search' ? 'bg-white text-[#0b2545] shadow' : 'text-sky-100 hover:text-slate-900 hover:bg-[#1f568f]'}`}
           >
             <Search className="h-4 w-4" />
@@ -62,9 +69,9 @@ export default function App() {
       {/* Main Content Body with Paper Texture Feel */}
       <main className="flex-1 p-8 max-w-7xl mx-auto w-full">
         <div className="bg-white border border-slate-200 rounded-2xl p-8 shadow-sm">
-          {activeTab === 'overview' && <OverviewPanel onSelectEpisode={handleSelectEpisode} />}
+          {activeTab === 'overview' && <OverviewPanel onSelectEpisode={handleSelectEpisode} onSelectCharacter={handleSelectCharacter} />}
           {activeTab === 'analysis' && <AnalysisPanel initialSeason={selectedEpisode.season} initialEpisode={selectedEpisode.episode} />}
-          {activeTab === 'search' && <QuoteSearchPanel onSelectEpisode={handleSelectEpisode} />}
+          {activeTab === 'search' && <QuoteSearchPanel onSelectEpisode={handleSelectEpisode} initialCharacter={searchCharacter} />}
           {activeTab === 'chat' && <ChatPanel />}
         </div>
       </main>
