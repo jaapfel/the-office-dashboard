@@ -6,7 +6,7 @@ import CharacterLineCountCard from './CharacterLineCountCard';
 import TriviaCard from './TriviaCard'
 import { fullCharacterName } from './characterNames';
 
-export default function OverviewPanel({ onSelectEpisode }) {
+export default function OverviewPanel({ onSelectEpisode, onSelectCharacter }) {
   const [data, setData] = useState(null);
   const [loading, setLoading] = useState(true);
 
@@ -28,8 +28,8 @@ export default function OverviewPanel({ onSelectEpisode }) {
       subtitle: topCharacter
         ? `${topCharacter.lines.toLocaleString()} Total Dialogue Lines`
         : "Most lines across all 9 seasons",
-      season: 2,
-      episode: 1,
+      // Speaker name as the scripts label it, which is what quote search expects.
+      character: topCharacter?.name ?? "Michael",
       icon: Users,
       color: "bg-slate-100 text-slate-500 border-slate-400"
     },
@@ -78,7 +78,9 @@ export default function OverviewPanel({ onSelectEpisode }) {
             return (
               <div
                 key={index}
-                onClick={() => onSelectEpisode(item.season, item.episode)}
+                onClick={() => item.character
+                  ? onSelectCharacter(item.character)
+                  : onSelectEpisode(item.season, item.episode)}
                 className="bg-white border border-slate-200 hover:border-[#0b2545] rounded-2xl p-6 shadow-sm hover:shadow-md cursor-pointer transition flex flex-col justify-between group"
               >
                 <div className="space-y-4">
@@ -87,7 +89,7 @@ export default function OverviewPanel({ onSelectEpisode }) {
                       <IconComponent className="h-6 w-6" />
                     </div>
                     <span className="text-xs font-semibold bg-slate-100 text-slate-600 px-2.5 py-1 rounded-lg">
-                      S{item.season} E{item.episode}
+                      {item.character ? 'All Seasons' : `S${item.season} E${item.episode}`}
                     </span>
                   </div>
                   <div>
@@ -98,7 +100,7 @@ export default function OverviewPanel({ onSelectEpisode }) {
                 </div>
 
                 <div className="mt-6 pt-4 border-t border-slate-100 flex items-center justify-between text-sm font-semibold text-[#0b2545] group-hover:text-sky-700 transition">
-                  <span>View AI Sentiment Analysis</span>
+                  <span>{item.character ? `View Quotes by ${item.metric}` : 'View AI Sentiment Analysis'}</span>
                   <div className="bg-sky-50 group-hover:bg-[#0b2545] group-hover:text-white p-2 rounded-lg transition">
                     <ArrowRight className="h-4 w-4" />
                   </div>
