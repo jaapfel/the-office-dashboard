@@ -1,16 +1,8 @@
 import React from 'react';
-import { Users, ArrowRight } from 'lucide-react';
+import { Users } from 'lucide-react';
+import { fullCharacterName } from './characterNames';
 
-export default function CharacterLineCountCard({ onSelectCharacter }) {
-  // Enriched dataset dialogue statistics
-  const characterStats = [
-    { name: "Michael Scott", lines: 10582, percentage: 27, seasonSpotlight: 2 },
-    { name: "Dwight Schrute", lines: 8450, percentage: 22, seasonSpotlight: 3 },
-    { name: "Jim Halpert", lines: 6920, percentage: 18, seasonSpotlight: 2 },
-    { name: "Pam Beesly", lines: 5100, percentage: 13, seasonSpotlight: 3 },
-    { name: "Ryan Howard", lines: 2430, percentage: 6, seasonSpotlight: 4 },
-  ];
-
+export default function CharacterLineCountCard({ characters = [], loading = false }) {
   return (
     <div className="bg-white border border-slate-200 rounded-2xl p-6 shadow-sm">
       <div className="flex items-center justify-between mb-6">
@@ -29,10 +21,15 @@ export default function CharacterLineCountCard({ onSelectCharacter }) {
       </div>
 
       <div className="space-y-4">
-        {characterStats.map((char, index) => (
-          <div key={index} className="space-y-1.5">
+        {characters.length === 0 && (
+          <p className="text-sm text-slate-500">
+            {loading ? 'Loading line counts...' : 'Line counts are unavailable right now.'}
+          </p>
+        )}
+        {characters.map((char) => (
+          <div key={char.name} className="space-y-1.5">
             <div className="flex justify-between items-center text-sm">
-              <span className="font-semibold text-slate-800">{char.name}</span>
+              <span className="font-semibold text-slate-800">{fullCharacterName(char.name)}</span>
               <span className="text-xs font-medium text-slate-500">
                 {char.lines.toLocaleString()} lines ({char.percentage}%)
               </span>

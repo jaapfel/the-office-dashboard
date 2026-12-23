@@ -4,10 +4,13 @@ import { TrendingUp, Users, Tv, Award, ArrowRight } from 'lucide-react';
 import { fetchOverviewData } from './theOfficeApi';
 import CharacterLineCountCard from './CharacterLineCountCard';
 import TriviaCard from './TriviaCard'
+import { fullCharacterName } from './characterNames';
 
 export default function OverviewPanel({ onSelectEpisode }) {
   const [data, setData] = useState(null);
   const [loading, setLoading] = useState(true);
+
+  const topCharacter = data?.top_characters?.[0];
 
   const highlights = [
     {
@@ -21,8 +24,10 @@ export default function OverviewPanel({ onSelectEpisode }) {
     },
     {
       title: "Most Talkative Character",
-      metric: "Michael Scott",
-      subtitle: "10,582 Total Dialogue Lines",
+      metric: topCharacter ? fullCharacterName(topCharacter.name) : "Michael Scott",
+      subtitle: topCharacter
+        ? `${topCharacter.lines.toLocaleString()} Total Dialogue Lines`
+        : "Most lines across all 9 seasons",
       season: 2,
       episode: 1,
       icon: Users,
@@ -125,7 +130,7 @@ export default function OverviewPanel({ onSelectEpisode }) {
       </div>
 
       <div className="grid grid-cols-1 lg:grid-cols-2 gap-8">
-        <CharacterLineCountCard />
+        <CharacterLineCountCard characters={data?.top_characters} loading={loading} />
         <TriviaCard onSelectEpisode={onSelectEpisode} />
       </div>
 
