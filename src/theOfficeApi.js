@@ -37,9 +37,9 @@ export async function analyzeEpisode(season, episodeNumber, character, mood) {
   }
 }
 
-export async function searchQuotes(query) {
+export async function searchQuotes(query, limit = 5) {
   try {
-    const response = await fetch(`${API_BASE}/search?q=${encodeURIComponent(query)}`);
+    const response = await fetch(`${API_BASE}/search?q=${encodeURIComponent(query)}&limit=${limit}`);
     if (!response.ok) throw new Error('Search failed');
     return await response.json();
   } catch (error) {
