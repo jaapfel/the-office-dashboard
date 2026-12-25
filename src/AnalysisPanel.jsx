@@ -1,36 +1,61 @@
 import React, { useState, useEffect, useRef } from 'react';
 import { Sparkles, Smile, User, FileText } from 'lucide-react';
-import { analyzeEpisode } from './theOfficeApi';
+import { analyzeEpisode, fetchEpisode } from './theOfficeApi';
+import EpisodeFacts from './EpisodeFacts';
 
 // Episodes per season as the scripts number them, where an hour-long episode is one
 const EPISODE_COUNTS = [6, 22, 23, 14, 26, 24, 24, 24, 23];
 
-export default function AnalysisPanel({ initialSeason = 1, initialEpisode = 1 }) {
-  const [season, setSeason] = useState(initialSeason);
-  const [episodeNumber, setEpisodeNumber] = useState(initialEpisode);
-  // The result along with the episode it is for, which the selectors may have moved off since
+export default function AnalysisPanel({ season: shownSeason, episode: shownEpisode, sourceQuote, onChooseEpisode }) {
+  // What the selectors say, which may not have been run yet
+  const [season, setSeason] = useState(shownSeason);
+  const [episodeNumber, setEpisodeNumber] = useState(shownEpisode);
+  // The result along with the episode it is for
   const [analysis, setAnalysis] = useState(null);
-  const latestRequest = useRef(0);
+  const [facts, setFacts] = useState(null);
   const [loading, setLoading] = useState(false);
+  const latestRequest = useRef(0);
+  // Kept so that going back to an episode does not ask the AI again
+  const cache = useRef(new Map());
 
-  useEffect(() => {
-    setSeason(initialSeason);
-    setEpisodeNumber(initialEpisode);
-    handleAnalyze(initialSeason, initialEpisode);
-  }, [initialSeason, initialEpisode]);
-
-  const handleAnalyze = async (forSeason, forEpisode) => {
+  const handleAnalyze = async (forSeason, forEpisode, { fresh = false } = {}) => {
     const request = ++latestRequest.current;
+    const key = `${forSeason}-${forEpisode}`;
+    if (fresh || !cache.current.has(key)) cache.current.set(key, analyzeEpisode(forSeason, forEpisode));
     setLoading(true);
     setAnalysis(null);
-    const result = await analyzeEpisode(Number(forSeason), Number(forEpisode));
+    const result = await cache.current.get(key);
+    if (result.error) cache.current.delete(key);
     // A newer analysis has started since, so this answer is out of date
     if (request !== latestRequest.current) return;
-    setAnalysis({ ...result, season: Number(forSeason), episode: Number(forEpisode) });
+    setAnalysis({ ...result, season: forSeason, episode: forEpisode });
     setLoading(false);
   };
 
-  const episodeCount = EPISODE_COUNTS[season - 1];
+  useEffect(() => {
+    let current = true;
+    setSeason(shownSeason);
+    setEpisodeNumber(shownEpisode);
+    setFacts(null);
+    fetchEpisode(shownSeason, shownEpisode).then((result) => {
+      if (current) setFacts(result);
+    });
+    handleAnalyze(shownSeason, shownEpisode);
+    return () => { current = false; };
+  }, [shownSeason, shownEpisode]);
+
+  // Running a different episode changes the address, which loads it
+  const handleRun = () => {
+    if (season === shownSeason && episodeNumber === shownEpisode) {
+      handleAnalyze(season, episodeNumber, { fresh: true });
+    } else {
+      onChooseEpisode(season, episodeNumber);
+    }
+  };
+
+  const episodeCount = EPISODE_COUNTS[season - 1] ?? 0;
+  const titles = facts?.season === season ? facts.season_titles : [];
+  const quote = sourceQuote?.episode === `S${shownSeason}E${shownEpisode}` ? sourceQuote : null;
 
   const handleSeasonChange = (value) => {
     setSeason(value);
@@ -40,7 +65,7 @@ export default function AnalysisPanel({ initialSeason = 1, initialEpisode = 1 })
   return (
     <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
       {/* Controls */}
-      <div className="bg-white border border-slate-700/50 rounded-xl p-4 sm:p-6 space-y-6 lg:col-span-1">
+      <div className="bg-white border border-slate-700/50 rounded-xl p-4 sm:p-6 space-y-6 lg:col-span-1 lg:self-start">
         <h2 className="text-lg font-semibold text-slate-900">Episode Analysis Selector</h2>
 
         <div className="grid grid-cols-2 lg:grid-cols-1 gap-4">
@@ -65,14 +90,16 @@ export default function AnalysisPanel({ initialSeason = 1, initialEpisode = 1 })
               className="w-full h-12 bg-white border border-slate-700 rounded-lg px-3 text-base sm:text-sm text-slate-900 cursor-pointer focus:outline-none focus:border-[#17459D]"
             >
               {Array.from({ length: episodeCount }, (_, i) => (
-                <option key={i + 1} value={i + 1}>Episode {i + 1}</option>
+                <option key={i + 1} value={i + 1}>
+                  {titles[i] ? `${i + 1}. ${titles[i]}` : `Episode ${i + 1}`}
+                </option>
               ))}
             </select>
           </label>
         </div>
 
         <button
-          onClick={() => handleAnalyze(season, episodeNumber)}
+          onClick={handleRun}
           disabled={loading}
           className="w-full bg-[#17459D] hover:bg-[#17459D] text-white font-medium py-2.5 rounded-lg transition flex items-center justify-center space-x-2"
         >
@@ -81,8 +108,23 @@ export default function AnalysisPanel({ initialSeason = 1, initialEpisode = 1 })
         </button>
       </div>
 
+      <div className="space-y-6 lg:col-span-2 min-w-0">
+      {quote && (
+        <div className="bg-sky-50 border border-sky-200 rounded-xl p-4">
+          <div className="flex items-center justify-between gap-3">
+            <p className="text-xs font-semibold text-slate-600 uppercase tracking-wider">The line you came from</p>
+            <button type="button" onClick={() => { window.location.hash = '/search'; }} className="text-sm font-semibold text-[#17459D] hover:underline shrink-0">
+              Back to results
+            </button>
+          </div>
+          <p className="text-sm text-slate-800 mt-2 break-words"><span className="font-semibold">{quote.character}:</span> "{quote.line}"</p>
+        </div>
+      )}
+
+      {facts && <EpisodeFacts facts={facts} />}
+
       {/* Output Panel */}
-      <div className="bg-white border border-slate-700/50 rounded-xl p-4 sm:p-6 lg:col-span-2 flex flex-col justify-center min-w-0">
+      <div className="bg-white border border-slate-700/50 rounded-xl p-4 sm:p-6 flex flex-col justify-center min-w-0 min-h-[12rem]">
         {analysis?.error ? (
           <div role="alert" className="text-center space-y-1">
             <p className="text-slate-900 font-semibold">Season {analysis.season}, Episode {analysis.episode}</p>
@@ -135,6 +177,7 @@ export default function AnalysisPanel({ initialSeason = 1, initialEpisode = 1 })
             {loading ? 'Reading the whole script...' : 'Select a season and episode, then run the sentiment analysis.'}
           </p>
         )}
+      </div>
       </div>
     </div>
   );
