@@ -4,9 +4,10 @@ import { TrendingUp, Users, Tv, Award, ArrowRight } from 'lucide-react';
 import { fetchOverviewData } from './theOfficeApi';
 import CharacterLineCountCard from './CharacterLineCountCard';
 import TriviaCard from './TriviaCard'
+import WhyPanel from './WhyPanel';
 import { fullCharacterName } from './characterNames';
 
-export default function OverviewPanel({ visible, onSelectEpisode, onSelectCharacter }) {
+export default function OverviewPanel({ visible, trendSeason, onTrendSeasonChange, onSelectEpisode, onSelectCharacter }) {
   const [data, setData] = useState(null);
   const [loading, setLoading] = useState(true);
 
@@ -132,6 +133,8 @@ export default function OverviewPanel({ visible, onSelectEpisode, onSelectCharac
           )}
         </div>
       </div>
+
+      <WhyPanel season={trendSeason} onSeasonChange={onTrendSeasonChange} onSelectEpisode={onSelectEpisode} />
 
       <div className="grid grid-cols-1 lg:grid-cols-2 gap-8">
         <CharacterLineCountCard characters={data?.top_characters} loading={loading} />

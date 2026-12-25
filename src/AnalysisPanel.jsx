@@ -1,5 +1,5 @@
 import React, { useState, useEffect, useRef } from 'react';
-import { Sparkles, Smile, User, FileText } from 'lucide-react';
+import { Sparkles, Smile, User, FileText, AlertTriangle } from 'lucide-react';
 import { analyzeEpisode, fetchEpisode } from './theOfficeApi';
 import EpisodeFacts from './EpisodeFacts';
 
@@ -141,6 +141,23 @@ export default function AnalysisPanel({ season: shownSeason, episode: shownEpiso
                 )}
               </div>
             </div>
+
+            {analysis.unusual && (
+              <div className="bg-amber-50 border border-amber-300 rounded-xl p-4 space-y-1">
+                <p className="flex items-center gap-2 text-sm font-semibold text-amber-900">
+                  <AlertTriangle className="h-4 w-4 shrink-0" />
+                  Unusual episode: {analysis.unusual.percent}% {analysis.unusual.direction} the season's median audience
+                </p>
+                <p className="text-sm text-slate-700">
+                  {analysis.unusual.viewers_millions}M viewers, against a season median of {analysis.unusual.typical_millions}M.
+                </p>
+                {analysis.unusual.reason && (
+                  <p className="text-sm text-slate-700">
+                    <span className="font-semibold">Likely reason (AI's suggestion, not from the data):</span> {analysis.unusual.reason}
+                  </p>
+                )}
+              </div>
+            )}
 
             <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
               <div className="bg-white/60 p-4 rounded-xl border border-slate-700/60 flex items-center space-x-3">

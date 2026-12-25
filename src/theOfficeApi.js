@@ -75,12 +75,38 @@ export async function searchQuotes(query, speaker = '', limit = 5) {
   }
 }
 
-export async function sendChatMessage(message, history) {
+// The API explains what went wrong in `detail`
+async function request(path, options) {
+  try {
+    const response = await fetch(`${API_BASE}${path}`, options);
+    const body = await response.json();
+    if (!response.ok) return { error: typeof body.detail === 'string' ? body.detail : 'The request failed.' };
+    return body;
+  } catch (error) {
+    console.error(`API Error (${path}):`, error);
+    return { error: 'Could not reach the server.' };
+  }
+}
+
+export const fetchTrend = (season) => request(season == null ? '/trend' : `/trend?season=${season}`);
+export const fetchTrendExplanation = (season) => request(`/trend/explain?season=${season}`);
+
+// Three questions to offer for what is on screen, or null if there are none
+export async function fetchSuggestions(screen) {
+  const body = await request('/suggestions', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ screen })
+  });
+  return body.questions ?? null;
+}
+
+export async function sendChatMessage(message, history, screen) {
   try {
     const response = await fetch(`${API_BASE}/chat`, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ message, history })
+      body: JSON.stringify({ message, history, screen })
     });
     if (!response.ok) throw new Error('Chat request failed');
     return await response.json();
