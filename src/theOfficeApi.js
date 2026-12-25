@@ -50,6 +50,17 @@ export async function fetchEpisode(season, episode) {
   }
 }
 
+export async function fetchSeason(season) {
+  try {
+    const response = await fetch(`${API_BASE}/seasons/${season}`);
+    if (!response.ok) throw new Error('Failed to fetch season');
+    return await response.json();
+  } catch (error) {
+    console.error('API Error (Season):', error);
+    return null;
+  }
+}
+
 export async function fetchCharacters() {
   try {
     const response = await fetch(`${API_BASE}/characters`);
@@ -88,7 +99,7 @@ async function request(path, options) {
   }
 }
 
-export const fetchTrend = (season) => request(season == null ? '/trend' : `/trend?season=${season}`);
+export const fetchTrend = (season) => request(`/trend?season=${season}`);
 export const fetchTrendExplanation = (season) => request(`/trend/explain?season=${season}`);
 
 // Three questions to offer for what is on screen, or null if there are none

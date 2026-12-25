@@ -12,7 +12,7 @@ function Stat({ label, value, detail }) {
 }
 
 // Facts from the data, shown whether or not the AI analysis works
-export default function EpisodeFacts({ facts }) {
+export default function EpisodeFacts({ facts, onSelectSeason }) {
   const difference = facts.viewers_millions - facts.season_average_millions;
   const comparison = Math.abs(difference) < 0.005
     ? 'Same as the season average'
@@ -26,6 +26,9 @@ export default function EpisodeFacts({ facts }) {
           Season {facts.season}, Episode {facts.episode}
         </span>
         <h2 className="text-xl font-bold text-slate-900">{facts.title}</h2>
+        <button type="button" onClick={onSelectSeason} className="text-sm font-semibold text-[#17459D] hover:underline">
+          See all of season {facts.season}
+        </button>
       </div>
 
       <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">

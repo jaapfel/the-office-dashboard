@@ -7,7 +7,7 @@ import ChatWidget from './ChatWidget';
 
 const TABS = [
   { id: 'overview', label: 'Overview', shortLabel: 'Overview', icon: BarChart3 },
-  { id: 'analysis', label: 'Episode Analysis', shortLabel: 'Analysis', icon: Sparkles },
+  { id: 'analysis', label: 'Analysis', shortLabel: 'Analysis', icon: Sparkles },
   { id: 'search', label: 'Quote Search', shortLabel: 'Quotes', icon: Search },
 ];
 
@@ -15,6 +15,7 @@ const TABS = [
 function readRoute() {
   const [, tab, season, episode] = window.location.hash.split('/');
   if (!TABS.some(({ id }) => id === tab)) return { tab: 'overview' };
+  // /analysis/5 is a whole season, /analysis/5/13 one episode
   return { tab, season: Number(season) || null, episode: Number(episode) || null };
 }
 
@@ -26,15 +27,13 @@ export default function App() {
   // Pages stay mounted once visited, so searches are still there on return
   const [visited, setVisited] = useState(() => new Set([activeTab]));
   const [selectedEpisode, setSelectedEpisode] = useState(
-    () => (route.season && route.episode
-      ? { season: route.season, episode: route.episode }
-      : { season: 1, episode: 1 })
+    // Until one is picked: season 8, the biggest drop in viewers
+    () => (route.season ? { season: route.season, episode: route.episode } : { season: 8, episode: null })
   );
   const [characterRequest, setCharacterRequest] = useState(null);
   // The quote that was clicked to open an episode
   const [sourceQuote, setSourceQuote] = useState(null);
-  // Lifted from the pages so the assistant knows what is on screen
-  const [trendSeason, setTrendSeason] = useState(null);
+  // Lifted from the search page so the assistant knows what is on screen
   const [searchSpeaker, setSearchSpeaker] = useState('');
   const scrollPositions = useRef({});
   const currentTab = useRef(activeTab);
@@ -46,7 +45,7 @@ export default function App() {
       currentTab.current = next.tab;
       setRoute(next);
       setVisited((tabs) => new Set(tabs).add(next.tab));
-      if (next.season && next.episode) {
+      if (next.season) {
         setSelectedEpisode({ season: next.season, episode: next.episode });
       }
     };
@@ -58,16 +57,20 @@ export default function App() {
     window.scrollTo(0, scrollPositions.current[activeTab] ?? 0);
   }, [activeTab]);
 
+  const analysisPath = (season, episode) => `/analysis/${season}${episode ? `/${episode}` : ''}`;
+
   const openTab = (tab) => goTo(
-    tab === 'analysis' ? `/analysis/${selectedEpisode.season}/${selectedEpisode.episode}` : `/${tab}`
+    tab === 'analysis' ? analysisPath(selectedEpisode.season, selectedEpisode.episode) : `/${tab}`
   );
 
   const handleSelectEpisode = (season, episode, quote = null) => {
     setSourceQuote(quote);
     // A newly opened episode starts at the top
     scrollPositions.current.analysis = 0;
-    goTo(`/analysis/${season}/${episode}`);
+    goTo(analysisPath(season, episode));
   };
+
+  const handleSelectSeason = (season) => handleSelectEpisode(season, null);
 
   // Opens Quote Search on one character's quotes
   const handleSelectCharacter = (name) => {
@@ -77,7 +80,7 @@ export default function App() {
   };
 
   const screen = {
-    overview: { page: 'overview', season: trendSeason },
+    overview: { page: 'overview' },
     analysis: { page: 'analysis', ...selectedEpisode },
     search: { page: 'search', speaker: searchSpeaker },
   }[activeTab];
@@ -118,7 +121,7 @@ export default function App() {
       {/* Main Content Body with Paper Texture Feel */}
       <main className="flex-1 p-3 pb-24 sm:p-8 sm:pb-24 max-w-7xl mx-auto w-full">
         <div className="bg-white border border-slate-200 rounded-2xl p-3 sm:p-8 shadow-sm">
-          {page('overview', <OverviewPanel visible={activeTab === 'overview'} trendSeason={trendSeason} onTrendSeasonChange={setTrendSeason} onSelectEpisode={handleSelectEpisode} onSelectCharacter={handleSelectCharacter} />)}
+          {page('overview', <OverviewPanel visible={activeTab === 'overview'} onSelectSeason={handleSelectSeason} onSelectEpisode={handleSelectEpisode} onSelectCharacter={handleSelectCharacter} />)}
           {page('analysis', (
             <AnalysisPanel
               season={selectedEpisode.season}
