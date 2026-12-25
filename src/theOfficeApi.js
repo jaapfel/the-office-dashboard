@@ -39,14 +39,28 @@ export async function analyzeEpisode(season, episodeNumber, character, mood) {
   }
 }
 
-export async function searchQuotes(query, limit = 5) {
+export async function fetchCharacters() {
   try {
-    const response = await fetch(`${API_BASE}/search?q=${encodeURIComponent(query)}&limit=${limit}`);
+    const response = await fetch(`${API_BASE}/characters`);
+    if (!response.ok) throw new Error('Failed to fetch characters');
+    return (await response.json()).characters;
+  } catch (error) {
+    console.error('API Error (Characters):', error);
+    return [];
+  }
+}
+
+// speaker limits the search to one character's lines; leave it empty for everyone
+export async function searchQuotes(query, speaker = '', limit = 5) {
+  try {
+    const params = new URLSearchParams({ q: query, limit });
+    if (speaker) params.set('speaker', speaker);
+    const response = await fetch(`${API_BASE}/search?${params}`);
     if (!response.ok) throw new Error('Search failed');
     return await response.json();
   } catch (error) {
     console.error('API Error (Search):', error);
-    return { results: [] };
+    return { results: [], total: 0, error: 'Could not reach the search server.' };
   }
 }
 

@@ -8,7 +8,7 @@ const EPISODE_COUNTS = [6, 22, 23, 14, 26, 24, 24, 24, 23];
 export default function AnalysisPanel({ initialSeason = 1, initialEpisode = 1 }) {
   const [season, setSeason] = useState(initialSeason);
   const [episodeNumber, setEpisodeNumber] = useState(initialEpisode);
-  // The result along with the episode it is for, which the sliders may have moved off since
+  // The result along with the episode it is for, which the selectors may have moved off since
   const [analysis, setAnalysis] = useState(null);
   const latestRequest = useRef(0);
   const [loading, setLoading] = useState(false);
@@ -40,31 +40,35 @@ export default function AnalysisPanel({ initialSeason = 1, initialEpisode = 1 })
   return (
     <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
       {/* Controls */}
-      <div className="bg-white border border-slate-700/50 rounded-xl p-6 space-y-6 lg:col-span-1">
+      <div className="bg-white border border-slate-700/50 rounded-xl p-4 sm:p-6 space-y-6 lg:col-span-1">
         <h2 className="text-lg font-semibold text-slate-900">Episode Analysis Selector</h2>
 
-        <div>
-          <label className="block text-sm font-medium text-slate-800 mb-1">Season: {season}</label>
-          <input
-            type="range"
-            min="1"
-            max="9"
-            value={season}
-            onChange={(e) => handleSeasonChange(e.target.value)}
-            className="w-full accent-[#17459D] bg-slate-700 rounded-lg cursor-pointer"
-          />
-        </div>
+        <div className="grid grid-cols-2 lg:grid-cols-1 gap-4">
+          <label className="block">
+            <span className="block text-sm font-medium text-slate-800 mb-1">Season</span>
+            <select
+              value={season}
+              onChange={(e) => handleSeasonChange(Number(e.target.value))}
+              className="w-full h-12 bg-white border border-slate-700 rounded-lg px-3 text-base sm:text-sm text-slate-900 cursor-pointer focus:outline-none focus:border-[#17459D]"
+            >
+              {Array.from({ length: EPISODE_COUNTS.length }, (_, i) => (
+                <option key={i + 1} value={i + 1}>Season {i + 1}</option>
+              ))}
+            </select>
+          </label>
 
-        <div>
-          <label className="block text-sm font-medium text-slate-800 mb-1">Episode: {episodeNumber}</label>
-          <input
-            type="range"
-            min="1"
-            max={episodeCount}
-            value={episodeNumber}
-            onChange={(e) => setEpisodeNumber(e.target.value)}
-            className="w-full accent-[#17459D] bg-slate-700 rounded-lg cursor-pointer"
-          />
+          <label className="block">
+            <span className="block text-sm font-medium text-slate-800 mb-1">Episode</span>
+            <select
+              value={episodeNumber}
+              onChange={(e) => setEpisodeNumber(Number(e.target.value))}
+              className="w-full h-12 bg-white border border-slate-700 rounded-lg px-3 text-base sm:text-sm text-slate-900 cursor-pointer focus:outline-none focus:border-[#17459D]"
+            >
+              {Array.from({ length: episodeCount }, (_, i) => (
+                <option key={i + 1} value={i + 1}>Episode {i + 1}</option>
+              ))}
+            </select>
+          </label>
         </div>
 
         <button
@@ -78,7 +82,7 @@ export default function AnalysisPanel({ initialSeason = 1, initialEpisode = 1 })
       </div>
 
       {/* Output Panel */}
-      <div className="bg-white border border-slate-700/50 rounded-xl p-6 lg:col-span-2 flex flex-col justify-center">
+      <div className="bg-white border border-slate-700/50 rounded-xl p-4 sm:p-6 lg:col-span-2 flex flex-col justify-center min-w-0">
         {analysis?.error ? (
           <div role="alert" className="text-center space-y-1">
             <p className="text-slate-900 font-semibold">Season {analysis.season}, Episode {analysis.episode}</p>
