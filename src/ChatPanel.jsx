@@ -33,10 +33,10 @@ export default function ChatPanel() {
   };
 
   return (
-    <div className="bg-white border border-slate-700/50 rounded-xl p-6 flex flex-col h-[800px]">
-      <div className="flex items-center space-x-2 border-b border-slate-700/60 pb-4 mb-4">
+    <div className="bg-white border border-slate-700/50 rounded-xl p-3 sm:p-6 flex flex-col h-[calc(100dvh-13rem)] min-h-[26rem] md:max-h-[800px]">
+      <div className="flex flex-wrap items-center gap-x-2 border-b border-slate-700/60 pb-3 sm:pb-4 mb-4">
         <Bot className="h-6 w-6 text-[#17459D]" />
-        <h2 className="text-lg font-semibold text-slate-900">Dunder Mifflin AI Knowledge Assistant</h2>
+        <h2 className="text-base sm:text-lg font-semibold text-slate-900">Dunder Mifflin AI Knowledge Assistant</h2>
         <p className="text-xs text-[#17459D]">Powered by Gemini</p>
       </div>
 
@@ -49,7 +49,7 @@ export default function ChatPanel() {
               </div>
             )}
             <div
-              className={`max-w-2xl px-5 py-3.5 rounded-2xl text-sm leading-relaxed shadow-sm ${msg.role === 'user'
+              className={`max-w-2xl min-w-0 break-words px-3 sm:px-5 py-3 sm:py-3.5 rounded-2xl text-sm leading-relaxed shadow-sm ${msg.role === 'user'
                   ? 'bg-[#134074] text-white rounded-tr-none'
                   : 'bg-white text-slate-800 border border-slate-200 rounded-tl-none'
                 }`}
@@ -84,15 +84,15 @@ export default function ChatPanel() {
           value={input}
           onChange={(e) => setInput(e.target.value)}
           placeholder="Ask a follow-up question (e.g., 'Which episode had the highest rating in that season?')"
-          className="flex-1 bg-white border border-slate-700 rounded-xl px-4 py-3 text-slate-600 focus:outline-none focus:border-[#17459D] text-sm"
+          className="flex-1 min-w-0 bg-white border border-slate-700 rounded-xl px-3 sm:px-4 py-3 text-slate-600 focus:outline-none focus:border-[#17459D] text-base sm:text-sm"
         />
         <button
           type="submit"
           disabled={loading}
-          className="bg-[#17459D] hover:bg-[#17459D] text-white font-medium px-5 py-3 rounded-xl transition flex items-center space-x-2"
+          className="bg-[#17459D] hover:bg-[#17459D] text-white font-medium px-4 sm:px-5 py-3 rounded-xl transition flex items-center space-x-2"
         >
           <Send className="h-4 w-4" />
-          <span>Send</span>
+          <span className="sr-only sm:not-sr-only">Send</span>
         </button>
       </form>
     </div>

@@ -4,8 +4,8 @@ import { fullCharacterName } from './characterNames';
 
 export default function CharacterLineCountCard({ characters = [], loading = false }) {
   return (
-    <div className="bg-white border border-slate-200 rounded-2xl p-6 shadow-sm">
-      <div className="flex items-center justify-between mb-6">
+    <div className="bg-white border border-slate-200 rounded-2xl p-4 sm:p-6 shadow-sm">
+      <div className="flex flex-wrap items-center justify-between gap-2 mb-6">
         <div className="flex items-center space-x-3">
           <div className="bg-[#0b2545]/10 p-3 rounded-xl text-[#0b2545]">
             <Users className="h-6 w-6" />
@@ -28,7 +28,7 @@ export default function CharacterLineCountCard({ characters = [], loading = fals
         )}
         {characters.map((char) => (
           <div key={char.name} className="space-y-1.5">
-            <div className="flex justify-between items-center text-sm">
+            <div className="flex justify-between items-center gap-2 text-sm">
               <span className="font-semibold text-slate-800">{fullCharacterName(char.name)}</span>
               <span className="text-xs font-medium text-slate-500">
                 {char.lines.toLocaleString()} lines ({char.percentage}%)

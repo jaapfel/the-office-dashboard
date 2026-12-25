@@ -1,6 +1,6 @@
 import React, { useState, useEffect, useRef } from 'react';
-import { Search, Compass, MessageSquareQuote, AtSign } from 'lucide-react';
-import { searchQuotes } from './theOfficeApi';
+import { Search, Compass } from 'lucide-react';
+import { fetchCharacters, searchQuotes } from './theOfficeApi';
 
 const PAGE_SIZE = 5;
 const MAX_LIMIT = 100;
@@ -20,7 +20,7 @@ function QuoteCard({ quote, onSelectEpisode }) {
   return (
     <div
       onClick={() => onSelectEpisode(season, episode)}
-      className="bg-white border border-slate-700/50 hover:border-[#17459D]/60 rounded-xl p-5 flex items-center justify-between gap-4 cursor-pointer transition group"
+      className="bg-white border border-slate-700/50 hover:border-[#17459D]/60 rounded-xl p-4 sm:p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-2 sm:gap-4 cursor-pointer transition group"
     >
       <div className="space-y-1 min-w-0">
         <div className="flex flex-wrap items-center gap-x-2 gap-y-1">
@@ -43,137 +43,127 @@ function QuoteCard({ quote, onSelectEpisode }) {
   );
 }
 
-function QuoteColumn({ icon: Icon, title, quotes, emptyText, onSelectEpisode }) {
-  return (
-    <section className="space-y-4 min-w-0">
-      <h3 className="text-base font-bold text-slate-800 flex items-center space-x-2">
-        <Icon className="h-5 w-5 text-[#0b2545]" />
-        <span>{title}</span>
-      </h3>
-      {quotes.length === 0 && <p className="text-sm text-slate-500">{emptyText}</p>}
-      {quotes.map((quote, i) => (
-        <QuoteCard key={i} quote={quote} onSelectEpisode={onSelectEpisode} />
-      ))}
-    </section>
-  );
-}
-
 export default function QuoteSearchPanel({ onSelectEpisode, initialCharacter = null }) {
-  const [query, setQuery] = useState(initialCharacter ?? '');
-  const [searchedQuery, setSearchedQuery] = useState('');
-  const [data, setData] = useState(null);
-  const [limit, setLimit] = useState(PAGE_SIZE);
-  const [showEveryone, setShowEveryone] = useState(false);
+  const [query, setQuery] = useState('');
+  const [speaker, setSpeaker] = useState(initialCharacter ?? '');
+  const [characters, setCharacters] = useState([]);
+  // The response along with the text and character it is for
+  const [search, setSearch] = useState(null);
   const [searching, setSearching] = useState(false);
   const latestRequest = useRef(0);
 
-  const runSearch = async (text, newLimit = PAGE_SIZE) => {
+  const runSearch = async (text, who, limit = PAGE_SIZE) => {
     const request = ++latestRequest.current;
+    // With no text and no character there is nothing to look for
+    if (!text && !who) {
+      setSearch(null);
+      setSearching(false);
+      return;
+    }
     setSearching(true);
-    const response = await searchQuotes(text, newLimit);
+    const response = await searchQuotes(text, who, limit);
     // A newer search has started since, so this answer is out of date
     if (request !== latestRequest.current) return;
-    setData(response);
-    setSearchedQuery(text);
-    setLimit(newLimit);
+    setSearch({ ...response, text, speaker: who, limit });
     setSearching(false);
   };
 
   useEffect(() => {
-    if (!initialCharacter) return;
-    setQuery(initialCharacter);
-    setShowEveryone(false);
-    runSearch(initialCharacter);
+    fetchCharacters().then(setCharacters);
+  }, []);
+
+  useEffect(() => {
+    setQuery('');
+    setSpeaker(initialCharacter ?? '');
+    runSearch('', initialCharacter ?? '');
   }, [initialCharacter]);
 
   const handleSearch = (e) => {
     e.preventDefault();
-    const text = query.trim();
-    if (!text) return;
-    setShowEveryone(false);
-    runSearch(text);
+    runSearch(query.trim(), speaker);
   };
 
-  const results = data?.results || [];
-  const character = data?.character;
-  const showCharacter = character && !showEveryone;
-  const topicText = character?.topic ? ` on "${character.topic}"` : '';
-  const hasMore = character && limit < MAX_LIMIT
-    && Math.max(character.said_by.total, character.mentions.total) > limit;
+  const handleSpeakerChange = (who) => {
+    setSpeaker(who);
+    runSearch(query.trim(), who);
+  };
+
+  const names = characters.map((c) => c.name);
+  // Keep the chosen character selectable while the list is loading
+  if (speaker && !names.includes(speaker)) names.unshift(speaker);
+
+  const results = search?.results || [];
+  const hasMore = search && search.limit < MAX_LIMIT && search.total > search.limit;
 
   return (
     <div className="space-y-6">
-      <form onSubmit={handleSearch} className="relative">
-        <Search className="absolute left-4 top-3.5 h-5 w-5 text-slate-600" />
-        <input
-          type="text"
-          value={query}
-          onChange={(e) => setQuery(e.target.value)}
-          placeholder="Search a character, a scene or both (e.g., 'Dwight', 'party planning' or 'Dwight beets')..."
-          className="w-full bg-white border border-slate-700 rounded-xl pl-12 pr-32 py-3 text-slate-900 focus:outline-none focus:border-[#17459D]"
-        />
+      <form onSubmit={handleSearch} className="flex flex-col md:flex-row md:items-end gap-3">
+        <label className="block md:w-52">
+          <span className="block text-sm font-medium text-slate-800 mb-1">Said by</span>
+          <select
+            value={speaker}
+            onChange={(e) => handleSpeakerChange(e.target.value)}
+            className="w-full h-12 bg-white border border-slate-700 rounded-xl px-3 text-base sm:text-sm text-slate-900 focus:outline-none focus:border-[#17459D]"
+          >
+            <option value="">All characters</option>
+            {names.map((name) => (
+              <option key={name} value={name}>{name}</option>
+            ))}
+          </select>
+        </label>
+        <label className="block flex-1 min-w-0">
+          <span className="block text-sm font-medium text-slate-800 mb-1">Search for</span>
+          <span className="relative block">
+            <Search className="absolute left-4 top-3.5 h-5 w-5 text-slate-600" />
+            <input
+              type="search"
+              value={query}
+              onChange={(e) => setQuery(e.target.value)}
+              placeholder="e.g. party planning"
+              className="w-full h-12 bg-white border border-slate-700 rounded-xl pl-12 pr-3 text-base sm:text-sm text-slate-900 focus:outline-none focus:border-[#17459D]"
+            />
+          </span>
+        </label>
         <button
           type="submit"
           disabled={searching}
-          className="absolute right-2 top-2 bg-[#17459D] hover:bg-[#17459D] text-white font-medium px-4 py-1.5 rounded-lg text-sm transition"
+          className="h-12 bg-[#17459D] hover:bg-[#134074] text-white font-medium px-6 rounded-xl text-sm transition"
         >
           {searching ? 'Searching...' : 'AI Search'}
         </button>
       </form>
 
       <div className="space-y-4">
-        <div className="flex flex-wrap items-center justify-between gap-2">
-          <p className="text-xs text-slate-600 italic">Click any result row to instantly jump to its Episode Sentiment Analysis.</p>
-          {character && (
-            <button
-              type="button"
-              onClick={() => setShowEveryone(!showEveryone)}
-              className="text-sm font-semibold text-[#17459D] hover:underline"
-            >
-              {showEveryone ? `Show quotes by and about ${character.name}` : 'Show best matches from everyone'}
-            </button>
-          )}
-        </div>
+        <p className="text-xs text-slate-600 italic">Click any result to jump to its Episode Sentiment Analysis.</p>
 
-        {showCharacter ? (
-          <>
-            <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
-              <QuoteColumn
-                icon={MessageSquareQuote}
-                title={`Said by ${character.name}${topicText}`}
-                quotes={character.said_by.results}
-                emptyText={`No quotes by ${character.name}.`}
-                onSelectEpisode={onSelectEpisode}
-              />
-              <QuoteColumn
-                icon={AtSign}
-                title={`Others mentioning ${character.name}${topicText}`}
-                quotes={character.mentions.results}
-                emptyText={`Nobody else mentions ${character.name}.`}
-                onSelectEpisode={onSelectEpisode}
-              />
-            </div>
-            {hasMore && (
-              <div className="text-center">
-                <button
-                  type="button"
-                  disabled={searching}
-                  onClick={() => runSearch(searchedQuery, Math.min(limit + PAGE_SIZE, MAX_LIMIT))}
-                  className="border border-[#17459D] text-[#17459D] hover:bg-sky-50 font-medium px-4 py-1.5 rounded-lg text-sm transition"
-                >
-                  {searching ? 'Loading...' : 'Show more quotes'}
-                </button>
-              </div>
-            )}
-          </>
-        ) : (
-          results.map((quote, i) => (
-            <QuoteCard key={i} quote={quote} onSelectEpisode={onSelectEpisode} />
-          ))
+        {search?.error && <p role="alert" className="text-sm text-red-700">{search.error}</p>}
+
+        {search && !search.error && (
+          <h3 className="text-base font-bold text-slate-800">
+            {search.speaker ? `Said by ${search.speaker}` : 'All characters'}
+            {search.text && ` matching "${search.text}"`}
+          </h3>
         )}
 
-        {data && !showCharacter && results.length === 0 && (
+        {results.map((quote, i) => (
+          <QuoteCard key={i} quote={quote} onSelectEpisode={onSelectEpisode} />
+        ))}
+
+        {search && !search.error && results.length === 0 && (
           <p className="text-sm text-slate-500">No quotes found.</p>
+        )}
+
+        {hasMore && (
+          <div className="text-center">
+            <button
+              type="button"
+              disabled={searching}
+              onClick={() => runSearch(search.text, search.speaker, Math.min(search.limit + PAGE_SIZE, MAX_LIMIT))}
+              className="border border-[#17459D] text-[#17459D] hover:bg-sky-50 font-medium px-4 py-2 rounded-lg text-sm transition"
+            >
+              {searching ? 'Loading...' : 'Show more quotes'}
+            </button>
+          </div>
         )}
       </div>
     </div>

@@ -60,7 +60,7 @@ export default function OverviewPanel({ onSelectEpisode, onSelectCharacter }) {
             Explore 9 seasons of script sentiment, character interactions, vector-indexed quotes, and broadcast viewership ratings.
           </p>
         </div>
-        <div className="bg-white/10 border border-white/20 p-4 rounded-xl text-right">
+        <div className="bg-white/10 border border-white/20 md:p-4 rounded-xl md:text-right">
           <p className="text-xs text-sky-800">Total Script Dataset</p>
           <p className="text-xl font-bold text-[#17459D]">186 Episodes Analyzed</p>
         </div>
@@ -81,7 +81,7 @@ export default function OverviewPanel({ onSelectEpisode, onSelectCharacter }) {
                 onClick={() => item.character
                   ? onSelectCharacter(item.character)
                   : onSelectEpisode(item.season, item.episode)}
-                className="bg-white border border-slate-200 hover:border-[#0b2545] rounded-2xl p-6 shadow-sm hover:shadow-md cursor-pointer transition flex flex-col justify-between group"
+                className="bg-white border border-slate-200 hover:border-[#0b2545] rounded-2xl p-4 sm:p-6 shadow-sm hover:shadow-md cursor-pointer transition flex flex-col justify-between group"
               >
                 <div className="space-y-4">
                   <div className="flex items-center justify-between">
@@ -112,9 +112,9 @@ export default function OverviewPanel({ onSelectEpisode, onSelectCharacter }) {
       </div>
 
       {/* Main Historical Chart */}
-      <div className="bg-white border border-slate-700/50 rounded-xl p-6">
+      <div className="bg-white border border-slate-700/50 rounded-xl p-3 sm:p-6">
         <h2 className="text-lg font-semibold text-slate-900 mb-4">U.S. Viewership Trajectory Across Seasons</h2>
-        <div className="h-80 w-full">
+        <div className="h-64 sm:h-80 w-full">
           {loading ? (
             <div className="flex h-full items-center justify-center text-slate-600">Loading chart data from FastAPI...</div>
           ) : (
@@ -137,7 +137,7 @@ export default function OverviewPanel({ onSelectEpisode, onSelectCharacter }) {
       </div>
 
       {/* Series Overview Summary Section */}
-      <div className="bg-slate-50 border border-slate-200 rounded-2xl p-6 grid grid-cols-1 md:grid-cols-2 gap-6">
+      <div className="bg-slate-50 border border-slate-200 rounded-2xl p-4 sm:p-6 grid grid-cols-1 md:grid-cols-2 gap-6">
         <div>
           <h4 className="font-bold text-slate-900 text-base mb-2">About the Dataset</h4>
           <p className="text-sm text-slate-600 leading-relaxed">
