@@ -6,7 +6,7 @@ import CharacterLineCountCard from './CharacterLineCountCard';
 import TriviaCard from './TriviaCard'
 import { fullCharacterName } from './characterNames';
 
-export default function OverviewPanel({ onSelectEpisode, onSelectCharacter }) {
+export default function OverviewPanel({ visible, onSelectEpisode, onSelectCharacter }) {
   const [data, setData] = useState(null);
   const [loading, setLoading] = useState(true);
 
@@ -34,9 +34,9 @@ export default function OverviewPanel({ onSelectEpisode, onSelectCharacter }) {
       color: "bg-slate-100 text-slate-500 border-slate-400"
     },
     {
-      title: "Top Rated Fan Favorite",
+      title: "Season 2 Finale",
       metric: "Casino Night",
-      subtitle: "Season 2, Episode 22 (9.8/10 IMDb)",
+      subtitle: "Season 2, Episode 22",
       season: 2,
       episode: 22,
       icon: Award,
@@ -44,12 +44,14 @@ export default function OverviewPanel({ onSelectEpisode, onSelectCharacter }) {
     }
   ];
 
+  // Tries again on the next visit if the data did not load
   useEffect(() => {
+    if (!visible || data) return;
     fetchOverviewData().then((res) => {
       if (res) setData(res);
       setLoading(false);
     });
-  }, []);
+  }, [visible]);
 
   return (
     <div className="space-y-8">
@@ -141,7 +143,7 @@ export default function OverviewPanel({ onSelectEpisode, onSelectCharacter }) {
         <div>
           <h4 className="font-bold text-slate-900 text-base mb-2">About the Dataset</h4>
           <p className="text-sm text-slate-600 leading-relaxed">
-            This application indexes rich conversational transcripts from the US version of *The Office* (`the_office_us_enriched.csv`). Using Hugging Face vector embeddings and SQLite, you can perform natural language semantic searches across thousands of dialogue lines.
+            Every script line from the US version of <em>The Office</em>, with U.S. viewer figures for each episode from Wikipedia. Quote Search compares meaning rather than exact words, so you can describe what you are looking for.
           </p>
         </div>
         <div>

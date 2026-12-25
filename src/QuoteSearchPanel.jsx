@@ -19,7 +19,7 @@ function QuoteCard({ quote, onSelectEpisode }) {
   const { season, episode } = parseEpisodeString(quote.episode);
   return (
     <div
-      onClick={() => onSelectEpisode(season, episode)}
+      onClick={() => onSelectEpisode(season, episode, quote)}
       className="bg-white border border-slate-700/50 hover:border-[#17459D]/60 rounded-xl p-4 sm:p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-2 sm:gap-4 cursor-pointer transition group"
     >
       <div className="space-y-1 min-w-0">
@@ -32,20 +32,20 @@ function QuoteCard({ quote, onSelectEpisode }) {
         </div>
         <p className="text-slate-600 italic break-words">"{quote.line}"</p>
       </div>
-      {/* Lines found by name alone have no match score */}
+      {/* Lines found by name alone have no score */}
       {quote.score != null && (
         <div className="flex items-center space-x-1 text-emerald-400 font-semibold text-sm shrink-0">
           <Compass className="h-4 w-4" />
-          <span>{quote.score}% Match</span>
+          <span>Similarity {quote.score}</span>
         </div>
       )}
     </div>
   );
 }
 
-export default function QuoteSearchPanel({ onSelectEpisode, initialCharacter = null }) {
+export default function QuoteSearchPanel({ onSelectEpisode, characterRequest = null }) {
   const [query, setQuery] = useState('');
-  const [speaker, setSpeaker] = useState(initialCharacter ?? '');
+  const [speaker, setSpeaker] = useState(characterRequest?.name ?? '');
   const [characters, setCharacters] = useState([]);
   // The response along with the text and character it is for
   const [search, setSearch] = useState(null);
@@ -73,10 +73,11 @@ export default function QuoteSearchPanel({ onSelectEpisode, initialCharacter = n
   }, []);
 
   useEffect(() => {
+    if (!characterRequest) return;
     setQuery('');
-    setSpeaker(initialCharacter ?? '');
-    runSearch('', initialCharacter ?? '');
-  }, [initialCharacter]);
+    setSpeaker(characterRequest.name);
+    runSearch('', characterRequest.name);
+  }, [characterRequest]);
 
   const handleSearch = (e) => {
     e.preventDefault();
@@ -135,6 +136,9 @@ export default function QuoteSearchPanel({ onSelectEpisode, initialCharacter = n
 
       <div className="space-y-4">
         <p className="text-xs text-slate-600 italic">Click any result to jump to its Episode Sentiment Analysis.</p>
+        {results.some((quote) => quote.score != null) && (
+          <p className="text-xs text-slate-500">Similarity shows how close a line's meaning is to your search. Higher is closer. It is not a percentage or a probability.</p>
+        )}
 
         {search?.error && <p role="alert" className="text-sm text-red-700">{search.error}</p>}
 

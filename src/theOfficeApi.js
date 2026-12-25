@@ -39,6 +39,17 @@ export async function analyzeEpisode(season, episodeNumber, character, mood) {
   }
 }
 
+export async function fetchEpisode(season, episode) {
+  try {
+    const response = await fetch(`${API_BASE}/episodes/${season}/${episode}`);
+    if (!response.ok) throw new Error('Failed to fetch episode');
+    return await response.json();
+  } catch (error) {
+    console.error('API Error (Episode):', error);
+    return null;
+  }
+}
+
 export async function fetchCharacters() {
   try {
     const response = await fetch(`${API_BASE}/characters`);
