@@ -43,7 +43,7 @@ function QuoteCard({ quote, onSelectEpisode }) {
   );
 }
 
-export default function QuoteSearchPanel({ onSelectEpisode, characterRequest = null }) {
+export default function QuoteSearchPanel({ onSelectEpisode, characterRequest = null, onSpeakerChange }) {
   const [query, setQuery] = useState('');
   const [speaker, setSpeaker] = useState(characterRequest?.name ?? '');
   const [characters, setCharacters] = useState([]);
@@ -67,6 +67,10 @@ export default function QuoteSearchPanel({ onSelectEpisode, characterRequest = n
     setSearch({ ...response, text, speaker: who, limit });
     setSearching(false);
   };
+
+  useEffect(() => {
+    onSpeakerChange(speaker);
+  }, [speaker]);
 
   useEffect(() => {
     fetchCharacters().then(setCharacters);

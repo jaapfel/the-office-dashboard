@@ -1,15 +1,14 @@
 import React, { useState, useEffect, useRef } from 'react';
-import { BarChart3, Search, Sparkles, MessagesSquare, Building2 } from 'lucide-react';
+import { BarChart3, Search, Sparkles, Building2 } from 'lucide-react';
 import OverviewPanel from './OverviewPanel';
 import AnalysisPanel from './AnalysisPanel';
 import QuoteSearchPanel from './QuoteSearchPanel';
-import ChatPanel from './ChatPanel';
+import ChatWidget from './ChatWidget';
 
 const TABS = [
   { id: 'overview', label: 'Overview', shortLabel: 'Overview', icon: BarChart3 },
   { id: 'analysis', label: 'Episode Analysis', shortLabel: 'Analysis', icon: Sparkles },
   { id: 'search', label: 'Quote Search', shortLabel: 'Quotes', icon: Search },
-  { id: 'chat', label: 'AI Assistant', shortLabel: 'Assistant', icon: MessagesSquare },
 ];
 
 // The page lives in the address, so the browser's Back and Forward buttons work
@@ -24,7 +23,7 @@ const goTo = (hash) => { window.location.hash = hash; };
 export default function App() {
   const [route, setRoute] = useState(readRoute);
   const activeTab = route.tab;
-  // Pages stay mounted once visited, so searches and the chat are still there on return
+  // Pages stay mounted once visited, so searches are still there on return
   const [visited, setVisited] = useState(() => new Set([activeTab]));
   const [selectedEpisode, setSelectedEpisode] = useState(
     () => (route.season && route.episode
@@ -34,6 +33,9 @@ export default function App() {
   const [characterRequest, setCharacterRequest] = useState(null);
   // The quote that was clicked to open an episode
   const [sourceQuote, setSourceQuote] = useState(null);
+  // Lifted from the pages so the assistant knows what is on screen
+  const [trendSeason, setTrendSeason] = useState(null);
+  const [searchSpeaker, setSearchSpeaker] = useState('');
   const scrollPositions = useRef({});
   const currentTab = useRef(activeTab);
 
@@ -74,6 +76,12 @@ export default function App() {
     goTo('/search');
   };
 
+  const screen = {
+    overview: { page: 'overview', season: trendSeason },
+    analysis: { page: 'analysis', ...selectedEpisode },
+    search: { page: 'search', speaker: searchSpeaker },
+  }[activeTab];
+
   const page = (tab, content) => visited.has(tab) && (
     <div hidden={activeTab !== tab}>{content}</div>
   );
@@ -90,8 +98,8 @@ export default function App() {
           </div>
         </div>
 
-        {/* Navigation Tabs: four equal columns on a phone, a row on wider screens */}
-        <nav className="w-full md:w-auto grid grid-cols-4 sm:flex sm:justify-center gap-1 sm:gap-2 bg-[#134074] p-1.5 rounded-xl shadow-inner border border-sky-900">
+        {/* Navigation Tabs: three equal columns on a phone, a row on wider screens */}
+        <nav className="w-full md:w-auto grid grid-cols-3 sm:flex sm:justify-center gap-1 sm:gap-2 bg-[#134074] p-1.5 rounded-xl shadow-inner border border-sky-900">
           {TABS.map(({ id, label, shortLabel, icon: Icon }) => (
             <button
               key={id}
@@ -108,9 +116,9 @@ export default function App() {
       </header>
 
       {/* Main Content Body with Paper Texture Feel */}
-      <main className="flex-1 p-3 sm:p-8 max-w-7xl mx-auto w-full">
+      <main className="flex-1 p-3 pb-24 sm:p-8 sm:pb-24 max-w-7xl mx-auto w-full">
         <div className="bg-white border border-slate-200 rounded-2xl p-3 sm:p-8 shadow-sm">
-          {page('overview', <OverviewPanel visible={activeTab === 'overview'} onSelectEpisode={handleSelectEpisode} onSelectCharacter={handleSelectCharacter} />)}
+          {page('overview', <OverviewPanel visible={activeTab === 'overview'} trendSeason={trendSeason} onTrendSeasonChange={setTrendSeason} onSelectEpisode={handleSelectEpisode} onSelectCharacter={handleSelectCharacter} />)}
           {page('analysis', (
             <AnalysisPanel
               season={selectedEpisode.season}
@@ -119,10 +127,11 @@ export default function App() {
               onChooseEpisode={handleSelectEpisode}
             />
           ))}
-          {page('search', <QuoteSearchPanel onSelectEpisode={handleSelectEpisode} characterRequest={characterRequest} />)}
-          {page('chat', <ChatPanel />)}
+          {page('search', <QuoteSearchPanel onSelectEpisode={handleSelectEpisode} characterRequest={characterRequest} onSpeakerChange={setSearchSpeaker} />)}
         </div>
       </main>
+
+      <ChatWidget screen={screen} />
     </div>
   );
 }
