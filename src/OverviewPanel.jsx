@@ -16,9 +16,9 @@ export default function OverviewPanel({ onSelectEpisode, onSelectCharacter }) {
     {
       title: "Highest Broadcast Viewership",
       metric: "22.9 Million",
-      subtitle: "Stress Relief (Season 5, Episode 14)",
+      subtitle: "Stress Relief (Season 5, Episode 13)",
       season: 5,
-      episode: 14,
+      episode: 13,
       icon: TrendingUp,
       color: "bg-sky-50 text-[#17459D] border-sky-200"
     },
