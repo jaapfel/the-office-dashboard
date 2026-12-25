@@ -1,10 +1,14 @@
 import React, { useState, useEffect, useRef } from 'react';
 import { Sparkles, Smile, User, FileText, AlertTriangle } from 'lucide-react';
-import { analyzeEpisode, fetchEpisode } from './theOfficeApi';
+import { analyzeEpisode, fetchEpisode, fetchSeason } from './theOfficeApi';
+import SeasonFacts from './SeasonFacts';
+import WhyPanel from './WhyPanel';
 import EpisodeFacts from './EpisodeFacts';
 
 // Episodes per season as the scripts number them, where an hour-long episode is one
 const EPISODE_COUNTS = [6, 22, 23, 14, 26, 24, 24, 24, 23];
+
+const nameOf = ({ season, episode }) => (episode ? `Season ${season}, Episode ${episode}` : `Season ${season}, all episodes`);
 
 export default function AnalysisPanel({ season: shownSeason, episode: shownEpisode, sourceQuote, onChooseEpisode }) {
   // What the selectors say, which may not have been run yet
@@ -20,7 +24,7 @@ export default function AnalysisPanel({ season: shownSeason, episode: shownEpiso
 
   const handleAnalyze = async (forSeason, forEpisode, { fresh = false } = {}) => {
     const request = ++latestRequest.current;
-    const key = `${forSeason}-${forEpisode}`;
+    const key = `${forSeason}-${forEpisode ?? 'all'}`;
     if (fresh || !cache.current.has(key)) cache.current.set(key, analyzeEpisode(forSeason, forEpisode));
     setLoading(true);
     setAnalysis(null);
@@ -37,7 +41,8 @@ export default function AnalysisPanel({ season: shownSeason, episode: shownEpiso
     setSeason(shownSeason);
     setEpisodeNumber(shownEpisode);
     setFacts(null);
-    fetchEpisode(shownSeason, shownEpisode).then((result) => {
+    const load = shownEpisode ? fetchEpisode(shownSeason, shownEpisode) : fetchSeason(shownSeason);
+    load.then((result) => {
       if (current) setFacts(result);
     });
     handleAnalyze(shownSeason, shownEpisode);
@@ -55,18 +60,20 @@ export default function AnalysisPanel({ season: shownSeason, episode: shownEpiso
 
   const episodeCount = EPISODE_COUNTS[season - 1] ?? 0;
   const titles = facts?.season === season ? facts.season_titles : [];
+  // Facts for what is shown now, not for what was shown a moment ago
+  const shownFacts = facts && facts.season === shownSeason && (facts.episode ?? null) === shownEpisode ? facts : null;
   const quote = sourceQuote?.episode === `S${shownSeason}E${shownEpisode}` ? sourceQuote : null;
 
   const handleSeasonChange = (value) => {
     setSeason(value);
-    if (episodeNumber > EPISODE_COUNTS[value - 1]) setEpisodeNumber(EPISODE_COUNTS[value - 1]);
+    if (episodeNumber && episodeNumber > EPISODE_COUNTS[value - 1]) setEpisodeNumber(EPISODE_COUNTS[value - 1]);
   };
 
   return (
     <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
       {/* Controls */}
       <div className="bg-white border border-slate-700/50 rounded-xl p-4 sm:p-6 space-y-6 lg:col-span-1 lg:self-start">
-        <h2 className="text-lg font-semibold text-slate-900">Episode Analysis Selector</h2>
+        <h2 className="text-lg font-semibold text-slate-900">What to analyze</h2>
 
         <div className="grid grid-cols-2 lg:grid-cols-1 gap-4">
           <label className="block">
@@ -85,10 +92,11 @@ export default function AnalysisPanel({ season: shownSeason, episode: shownEpiso
           <label className="block">
             <span className="block text-sm font-medium text-slate-800 mb-1">Episode</span>
             <select
-              value={episodeNumber}
-              onChange={(e) => setEpisodeNumber(Number(e.target.value))}
+              value={episodeNumber ?? ''}
+              onChange={(e) => setEpisodeNumber(Number(e.target.value) || null)}
               className="w-full h-12 bg-white border border-slate-700 rounded-lg px-3 text-base sm:text-sm text-slate-900 cursor-pointer focus:outline-none focus:border-[#17459D]"
             >
+              <option value="">All episodes</option>
               {Array.from({ length: episodeCount }, (_, i) => (
                 <option key={i + 1} value={i + 1}>
                   {titles[i] ? `${i + 1}. ${titles[i]}` : `Episode ${i + 1}`}
@@ -121,13 +129,17 @@ export default function AnalysisPanel({ season: shownSeason, episode: shownEpiso
         </div>
       )}
 
-      {facts && <EpisodeFacts facts={facts} />}
+      {shownFacts && (shownEpisode
+        ? <EpisodeFacts facts={shownFacts} onSelectSeason={() => onChooseEpisode(shownSeason, null)} />
+        : <SeasonFacts facts={shownFacts} onSelectEpisode={onChooseEpisode} />)}
+
+      {!shownEpisode && shownSeason > 1 && <WhyPanel season={shownSeason} onSelectEpisode={onChooseEpisode} />}
 
       {/* Output Panel */}
       <div className="bg-white border border-slate-700/50 rounded-xl p-4 sm:p-6 flex flex-col justify-center min-w-0 min-h-[12rem]">
         {analysis?.error ? (
           <div role="alert" className="text-center space-y-1">
-            <p className="text-slate-900 font-semibold">Season {analysis.season}, Episode {analysis.episode}</p>
+            <p className="text-slate-900 font-semibold">{nameOf(analysis)}</p>
             <p className="text-sm text-red-700">{analysis.error}</p>
           </div>
         ) : analysis ? (
@@ -135,7 +147,7 @@ export default function AnalysisPanel({ season: shownSeason, episode: shownEpiso
             <div className="flex items-center justify-between border-b border-slate-700 pb-4">
               <div>
                 <span className="text-xs text-[#17459D] font-semibold uppercase tracking-wider">Analysis</span>
-                <p className="text-xl font-bold text-slate-900">Season {analysis.season}, Episode {analysis.episode}</p>
+                <p className="text-xl font-bold text-slate-900">{nameOf(analysis)}</p>
                 {analysis.lines_analyzed && (
                   <p className="text-xs text-slate-500">Based on all {analysis.lines_analyzed} script lines</p>
                 )}
@@ -175,7 +187,7 @@ export default function AnalysisPanel({ season: shownSeason, episode: shownEpiso
                   <Smile className="h-5 w-5" />
                 </div>
                 <div>
-                  <p className="text-xs text-slate-600">Episode Sentiment</p>
+                  <p className="text-xs text-slate-600">{analysis.episode ? 'Episode' : 'Season'} Sentiment</p>
                   <p className="text-base font-semibold text-slate-900 mt-0.5">{analysis.sentiment}</p>
                 </div>
               </div>
@@ -184,14 +196,16 @@ export default function AnalysisPanel({ season: shownSeason, episode: shownEpiso
             <div className="bg-white/60 p-5 rounded-xl border border-slate-700/60 space-y-2">
               <div className="flex items-center space-x-2 text-[#17459D] font-medium text-sm">
                 <FileText className="h-4 w-4" />
-                <span>General Episode Summary</span>
+                <span>{analysis.episode ? 'Episode Summary' : 'Season Summary'}</span>
               </div>
               <p className="text-slate-700 text-sm leading-relaxed">{analysis.summary}</p>
             </div>
           </div>
         ) : (
           <p className="text-slate-500 text-center text-sm">
-            {loading ? 'Reading the whole script...' : 'Select a season and episode, then run the sentiment analysis.'}
+            {loading
+              ? (shownEpisode ? 'Reading the whole script...' : "Reading every script in the season. This takes longer than one episode...")
+              : 'Choose what to analyze, then run the analysis.'}
           </p>
         )}
       </div>

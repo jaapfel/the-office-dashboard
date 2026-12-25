@@ -4,10 +4,9 @@ import { TrendingUp, Users, Tv, Award, ArrowRight } from 'lucide-react';
 import { fetchOverviewData } from './theOfficeApi';
 import CharacterLineCountCard from './CharacterLineCountCard';
 import TriviaCard from './TriviaCard'
-import WhyPanel from './WhyPanel';
 import { fullCharacterName } from './characterNames';
 
-export default function OverviewPanel({ visible, trendSeason, onTrendSeasonChange, onSelectEpisode, onSelectCharacter }) {
+export default function OverviewPanel({ visible, onSelectSeason, onSelectEpisode, onSelectCharacter }) {
   const [data, setData] = useState(null);
   const [loading, setLoading] = useState(true);
 
@@ -116,13 +115,18 @@ export default function OverviewPanel({ visible, trendSeason, onTrendSeasonChang
 
       {/* Main Historical Chart */}
       <div className="bg-white border border-slate-700/50 rounded-xl p-3 sm:p-6">
-        <h2 className="text-lg font-semibold text-slate-900 mb-4">U.S. Viewership Trajectory Across Seasons</h2>
+        <h2 className="text-lg font-semibold text-slate-900">U.S. Viewership Trajectory Across Seasons</h2>
+        <p className="text-sm text-slate-600 mb-4">Select a season on the chart to analyze it.</p>
         <div className="h-64 sm:h-80 w-full">
           {loading ? (
             <div className="flex h-full items-center justify-center text-slate-600">Loading chart data from FastAPI...</div>
           ) : (
             <ResponsiveContainer width="100%" height="100%">
-              <LineChart data={data?.chart_data || []}>
+              <LineChart
+                data={data?.chart_data || []}
+                style={{ cursor: 'pointer' }}
+                onClick={(point) => point?.activeLabel && onSelectSeason(Number(point.activeLabel.slice(1)))}
+              >
                 <CartesianGrid strokeDasharray="3 3" stroke="#334155" />
                 <XAxis dataKey="season" stroke="#94a3b8" />
                   <YAxis stroke="#17459D" label={{ value: 'Viewers (M)', angle: -90, position: 'insideLeft', fill: '#17459D' }} />
@@ -133,8 +137,6 @@ export default function OverviewPanel({ visible, trendSeason, onTrendSeasonChang
           )}
         </div>
       </div>
-
-      <WhyPanel season={trendSeason} onSeasonChange={onTrendSeasonChange} onSelectEpisode={onSelectEpisode} />
 
       <div className="grid grid-cols-1 lg:grid-cols-2 gap-8">
         <CharacterLineCountCard characters={data?.top_characters} loading={loading} />
@@ -152,7 +154,7 @@ export default function OverviewPanel({ visible, trendSeason, onTrendSeasonChang
         <div>
           <h4 className="font-bold text-slate-900 text-base mb-2">Powered by Gemini AI</h4>
           <p className="text-sm text-slate-600 leading-relaxed">
-            The integrated Episode Analysis and Chat Assistant utilize the official Gemini SDK to synthesize script dynamics, score emotional tone, and evaluate audience engagement trends in real time.
+            The Analysis page and AI Assistant use the official Gemini SDK to synthesize script dynamics, score emotional tone, and evaluate audience engagement trends in real time.
           </p>
         </div>
       </div>

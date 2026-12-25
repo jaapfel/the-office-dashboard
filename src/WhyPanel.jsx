@@ -3,9 +3,6 @@ import { Lightbulb, Sparkles } from 'lucide-react';
 import { fetchTrend, fetchTrendExplanation } from './theOfficeApi';
 import { fullCharacterName } from './characterNames';
 
-// Seasons with an earlier season to compare against
-const SEASONS = [2, 3, 4, 5, 6, 7, 8, 9];
-
 function EpisodeLink({ episode, onSelectEpisode }) {
   return (
     <button
@@ -19,23 +16,20 @@ function EpisodeLink({ episode, onSelectEpisode }) {
 }
 
 // The figures are worked out from the data; the AI only puts them into words
-export default function WhyPanel({ season, onSeasonChange, onSelectEpisode }) {
+export default function WhyPanel({ season, onSelectEpisode }) {
   const [facts, setFacts] = useState(null);
   const [explanation, setExplanation] = useState(null);
 
-  // Loads without being asked. With no season, the API picks the biggest drop.
+  // Loads without being asked
   useEffect(() => {
     let current = true;
+    setFacts(null);
     setExplanation(null);
     fetchTrend(season).then((result) => {
       if (!current) return;
       setFacts(result);
       if (result.error) return;
-      if (season == null) {
-        onSeasonChange(result.season);
-        return;
-      }
-      fetchTrendExplanation(result.season).then((text) => {
+      fetchTrendExplanation(season).then((text) => {
         if (current) setExplanation(text);
       });
     });
@@ -47,23 +41,10 @@ export default function WhyPanel({ season, onSeasonChange, onSelectEpisode }) {
 
   return (
     <section className="border border-sky-200 bg-sky-50/40 rounded-2xl p-4 sm:p-6 space-y-4">
-      <div className="flex flex-wrap items-end justify-between gap-3">
-        <h3 className="text-lg font-bold text-slate-900 flex items-center gap-2">
-          <Lightbulb className="h-5 w-5 text-[#17459D]" />
-          Why did it change?
-        </h3>
-        <label className="text-sm text-slate-700 flex items-center gap-2">
-          Season
-          <select
-            value={season ?? ''}
-            onChange={(e) => onSeasonChange(Number(e.target.value))}
-            className="h-10 bg-white border border-slate-700 rounded-lg px-3 text-base sm:text-sm"
-          >
-            {season == null && <option value="">...</option>}
-            {SEASONS.map((s) => <option key={s} value={s}>{s} compared with {s - 1}</option>)}
-          </select>
-        </label>
-      </div>
+      <h3 className="text-lg font-bold text-slate-900 flex items-center gap-2">
+        <Lightbulb className="h-5 w-5 text-[#17459D]" />
+        Why did it change from season {season - 1}?
+      </h3>
 
       {facts?.error && <p role="alert" className="text-sm text-red-700">{facts.error}</p>}
       {!facts && <p className="text-sm text-slate-500">Loading...</p>}

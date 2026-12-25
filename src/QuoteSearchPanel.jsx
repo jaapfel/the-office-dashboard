@@ -139,7 +139,7 @@ export default function QuoteSearchPanel({ onSelectEpisode, characterRequest = n
       </form>
 
       <div className="space-y-4">
-        <p className="text-xs text-slate-600 italic">Click any result to jump to its Episode Sentiment Analysis.</p>
+        <p className="text-xs text-slate-600 italic">Click any result to jump to its episode analysis.</p>
         {results.some((quote) => quote.score != null) && (
           <p className="text-xs text-slate-500">Similarity shows how close a line's meaning is to your search. Higher is closer. It is not a percentage or a probability.</p>
         )}
