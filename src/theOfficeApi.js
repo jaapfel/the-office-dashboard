@@ -29,11 +29,13 @@ export async function analyzeEpisode(season, episodeNumber, character, mood) {
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({ season, episode_number: episodeNumber, character, mood })
     });
-    if (!response.ok) throw new Error('Analyze failed');
-    return await response.json();
+    const body = await response.json();
+    // The API explains a missing episode or a failed analysis in `detail`
+    if (!response.ok) return { error: typeof body.detail === 'string' ? body.detail : 'The analysis failed.' };
+    return body;
   } catch (error) {
     console.error('API Error (Analyze):', error);
-    return null;
+    return { error: 'Could not reach the analysis server.' };
   }
 }
 

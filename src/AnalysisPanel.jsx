@@ -1,11 +1,16 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useRef } from 'react';
 import { Sparkles, Smile, User, FileText } from 'lucide-react';
 import { analyzeEpisode } from './theOfficeApi';
+
+// Episodes per season as the scripts number them, where an hour-long episode is one
+const EPISODE_COUNTS = [6, 22, 23, 14, 26, 24, 24, 24, 23];
 
 export default function AnalysisPanel({ initialSeason = 1, initialEpisode = 1 }) {
   const [season, setSeason] = useState(initialSeason);
   const [episodeNumber, setEpisodeNumber] = useState(initialEpisode);
+  // The result along with the episode it is for, which the sliders may have moved off since
   const [analysis, setAnalysis] = useState(null);
+  const latestRequest = useRef(0);
   const [loading, setLoading] = useState(false);
 
   useEffect(() => {
@@ -14,13 +19,22 @@ export default function AnalysisPanel({ initialSeason = 1, initialEpisode = 1 })
     handleAnalyze(initialSeason, initialEpisode);
   }, [initialSeason, initialEpisode]);
 
-  const handleAnalyze = async () => {
+  const handleAnalyze = async (forSeason, forEpisode) => {
+    const request = ++latestRequest.current;
     setLoading(true);
-    const result = await analyzeEpisode(Number(season), Number(episodeNumber));
-    if (result) {
-      setAnalysis(result);
-    }
+    setAnalysis(null);
+    const result = await analyzeEpisode(Number(forSeason), Number(forEpisode));
+    // A newer analysis has started since, so this answer is out of date
+    if (request !== latestRequest.current) return;
+    setAnalysis({ ...result, season: Number(forSeason), episode: Number(forEpisode) });
     setLoading(false);
+  };
+
+  const episodeCount = EPISODE_COUNTS[season - 1];
+
+  const handleSeasonChange = (value) => {
+    setSeason(value);
+    if (episodeNumber > EPISODE_COUNTS[value - 1]) setEpisodeNumber(EPISODE_COUNTS[value - 1]);
   };
 
   return (
@@ -36,7 +50,7 @@ export default function AnalysisPanel({ initialSeason = 1, initialEpisode = 1 })
             min="1"
             max="9"
             value={season}
-            onChange={(e) => setSeason(e.target.value)}
+            onChange={(e) => handleSeasonChange(e.target.value)}
             className="w-full accent-[#17459D] bg-slate-700 rounded-lg cursor-pointer"
           />
         </div>
@@ -46,7 +60,7 @@ export default function AnalysisPanel({ initialSeason = 1, initialEpisode = 1 })
           <input
             type="range"
             min="1"
-            max="26"
+            max={episodeCount}
             value={episodeNumber}
             onChange={(e) => setEpisodeNumber(e.target.value)}
             className="w-full accent-[#17459D] bg-slate-700 rounded-lg cursor-pointer"
@@ -65,12 +79,20 @@ export default function AnalysisPanel({ initialSeason = 1, initialEpisode = 1 })
 
       {/* Output Panel */}
       <div className="bg-white border border-slate-700/50 rounded-xl p-6 lg:col-span-2 flex flex-col justify-center">
-        {analysis ? (
+        {analysis?.error ? (
+          <div role="alert" className="text-center space-y-1">
+            <p className="text-slate-900 font-semibold">Season {analysis.season}, Episode {analysis.episode}</p>
+            <p className="text-sm text-red-700">{analysis.error}</p>
+          </div>
+        ) : analysis ? (
           <div className="space-y-6">
             <div className="flex items-center justify-between border-b border-slate-700 pb-4">
               <div>
                 <span className="text-xs text-[#17459D] font-semibold uppercase tracking-wider">Analysis</span>
-                <p className="text-xl font-bold text-slate-900">Season {season}, Episode {episodeNumber}</p>
+                <p className="text-xl font-bold text-slate-900">Season {analysis.season}, Episode {analysis.episode}</p>
+                {analysis.lines_analyzed && (
+                  <p className="text-xs text-slate-500">Based on all {analysis.lines_analyzed} script lines</p>
+                )}
               </div>
             </div>
 
@@ -105,7 +127,9 @@ export default function AnalysisPanel({ initialSeason = 1, initialEpisode = 1 })
             </div>
           </div>
         ) : (
-          <p className="text-slate-500 text-center text-sm">Select a season and episode, then run the sentiment analysis.</p>
+          <p className="text-slate-500 text-center text-sm">
+            {loading ? 'Reading the whole script...' : 'Select a season and episode, then run the sentiment analysis.'}
+          </p>
         )}
       </div>
     </div>

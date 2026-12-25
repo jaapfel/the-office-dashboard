@@ -7,7 +7,7 @@ export default function TriviaCard({ onSelectEpisode }) {
     quote: "Loading random Scranton wisdom...",
     speaker: "Dunder Mifflin AI",
     season: 5,
-    episode: 14
+    episode: 13
   });
   const [loading, setLoading] = useState(false);
   const [revealed, setRevealed] = useState(false);
